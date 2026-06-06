@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今日ログ PWA</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#222222">
+  <style>
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f6f4ef;color:#222;margin:0;padding:18px;line-height:1.5}
+    .wrap{max-width:620px;margin:auto}
+    .card{background:white;border:1px solid #e7e1d8;border-radius:20px;padding:16px;margin:12px 0}
+    button{width:100%;border:0;border-radius:16px;background:#222;color:white;padding:14px;font-weight:800;font-size:16px;margin-top:10px}
+    button.sub{background:white;color:#222;border:1px solid #e7e1d8}
+    input,textarea{width:100%;box-sizing:border-box;border:1px solid #e7e1d8;border-radius:14px;padding:12px;font-size:16px}
+    textarea{min-height:100px}
+    label{font-size:13px;font-weight:800;display:block;margin:12px 0 6px}
+    .small{font-size:13px;color:#777}
+    .notice{background:#fff7d6;border:1px solid #ecd98d;border-radius:16px;padding:12px;font-size:13px;margin:12px 0}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>今日ログ PWA</h1>
+    <div class="small">これはバックグラウンド通知対応に進めるためのPWA土台版です。</div>
+
+    <div class="notice">
+      iPhoneでバックグラウンド通知を使うには、HTTPSで公開し、ホーム画面に追加して、通知を許可する必要があります。
+      さらに毎日16:00/23:00に送るには、Push通知を送るサーバーが必要です。
+    </div>
+
+    <div class="card">
+      <h2>今日の記録</h2>
+      <label>日付</label>
+      <input id="date" type="date">
+      <label>支出合計</label>
+      <input id="money" type="number" placeholder="1200">
+      <label>気分 1〜5</label>
+      <input id="mood" type="number" min="1" max="5" placeholder="3">
+      <label>睡眠時間</label>
+      <input id="sleep" type="number" step="0.5" placeholder="6.5">
+      <label>メモ</label>
+      <textarea id="memo" placeholder="今日の状態、使ったもの、明日やる一個"></textarea>
+      <button onclick="saveLog()">保存</button>
+    </div>
+
+    <div class="card">
+      <h2>通知</h2>
+      <button onclick="registerPWA()">Service Worker登録</button>
+      <button onclick="requestNotification()">通知を許可</button>
+      <button class="sub" onclick="testNotification()">テスト通知</button>
+      <div id="status" class="small"></div>
+    </div>
+
+    <div class="card">
+      <h2>ChatGPT用まとめ</h2>
+      <button onclick="copySummary()">直近7日分をコピー</button>
+      <textarea id="summary" readonly></textarea>
+    </div>
+  </div>
+
+<script>
+const KEY = "today_log_pwa_v1";
+document.getElementById("date").value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+function getLogs(){ try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return []} }
+function setLogs(logs){ localStorage.setItem(KEY, JSON.stringify(logs)) }
+
+function saveLog(){
+  const log = {
+    date: document.getElementById("date").value,
+    money: Number(document.getElementById("money").value||0),
+    mood: Number(document.getElementById("mood").value||0),
+    sleep: Number(document.getElementById("sleep").value||0),
+    memo: document.getElementById("memo").value.trim(),
+    updatedAt: new Date().toISOString()
+  };
+  let logs = getLogs();
+  const idx = logs.findIndex(x=>x.date===log.date);
+  if(idx>=0) logs[idx]=log; else logs.push(log);
+  logs.sort((a,b)=>b.date.localeCompare(a.date));
+  setLogs(logs);
+  alert("保存しました");
+}
+
+async function registerPWA(){
+  if(!("serviceWorker" in navigator)){
+    document.getElementById("status").textContent = "Service Worker非対応です。";
+    return;
+  }
+  try{
+    const reg = await navigator.serviceWorker.register("./sw.js");
+    document.getElementById("status").textContent = "Service Worker登録OK: " + reg.scope;
+  }catch(e){
+    document.getElementById("status").textContent = "登録失敗: " + e.message;
+  }
+}
+
+async function requestNotification(){
+  if(!("Notification" in window)){
+    alert("通知API非対応です");
+    return;
+  }
+  const p = await Notification.requestPermission();
+  document.getElementById("status").textContent = "通知権限: " + p;
+}
+
+async function testNotification(){
+  if(Notification.permission !== "granted"){
+    alert("先に通知を許可してください");
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  reg.showNotification("今日ログ", {
+    body: "テスト通知です。バックグラウンド通知にはサーバーからPush送信が必要です。",
+    icon: "./icon-192.png",
+    badge: "./icon-192.png"
+  });
+}
+
+function buildSummary(){
+  const logs = getLogs().slice(0,7).sort((a,b)=>a.date.localeCompare(b.date));
+  const sum = logs.reduce((a,b)=>a+(b.money||0),0);
+  const avg = (arr, key) => {
+    const vals = arr.map(x=>x[key]).filter(Boolean);
+    return vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1) : "-";
+  };
+  return `【直近7日ログ】
+記録日数：${logs.length}日
+支出合計：${sum}円
+気分平均：${avg(logs,"mood")}
+睡眠平均：${avg(logs,"sleep")}時間
+
+【日別】
+${logs.map(l=>`- ${l.date} 支出:${l.money}円 気分:${l.mood||"-"} 睡眠:${l.sleep||"-"}h メモ:${l.memo||"なし"}`).join("\n")}
+
+このログを見て、支出・睡眠・気分・先延ばし・回復行動の関係をやさしく分析して。`;
+}
+
+async function copySummary(){
+  const text = buildSummary();
+  document.getElementById("summary").value = text;
+  try{ await navigator.clipboard.writeText(text); alert("コピーしました"); }catch(e){}
+}
+
+registerPWA();
+</script>
+</body>
+</html>

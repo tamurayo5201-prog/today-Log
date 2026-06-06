@@ -2,148 +2,503 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>今日ログ PWA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>今日ログ</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <meta name="theme-color" content="#222222">
   <style>
-    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f6f4ef;color:#222;margin:0;padding:18px;line-height:1.5}
-    .wrap{max-width:620px;margin:auto}
-    .card{background:white;border:1px solid #e7e1d8;border-radius:20px;padding:16px;margin:12px 0}
-    button{width:100%;border:0;border-radius:16px;background:#222;color:white;padding:14px;font-weight:800;font-size:16px;margin-top:10px}
-    button.sub{background:white;color:#222;border:1px solid #e7e1d8}
-    input,textarea{width:100%;box-sizing:border-box;border:1px solid #e7e1d8;border-radius:14px;padding:12px;font-size:16px}
-    textarea{min-height:100px}
-    label{font-size:13px;font-weight:800;display:block;margin:12px 0 6px}
-    .small{font-size:13px;color:#777}
-    .notice{background:#fff7d6;border:1px solid #ecd98d;border-radius:16px;padding:12px;font-size:13px;margin:12px 0}
+    :root{
+      --bg:#f6f4ef; --card:#ffffff; --text:#222; --muted:#777; --line:#e7e1d8;
+      --accent:#222; --soft:#f0ebe3; --danger:#b64040; --good:#2f6f4e;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);padding:18px;line-height:1.5}
+    .wrap{max-width:620px;margin:0 auto 80px}
+    h1{font-size:28px;margin:6px 0 2px;letter-spacing:-.04em}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+    .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5}
+    .tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:10px 3px;font-weight:800;font-size:12px;cursor:pointer}
+    .tab.active{background:var(--accent);color:white;border-color:var(--accent)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+    .card h2{font-size:18px;margin:0 0 12px}
+    .card h3{font-size:15px;margin:14px 0 8px}
+    label{display:block;font-size:13px;font-weight:800;margin:13px 0 6px}
+    input,select,textarea{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:16px;background:#fff;color:var(--text)}
+    textarea{min-height:74px;resize:vertical}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .chips{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+    .chip{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 0;text-align:center;font-weight:900;cursor:pointer;user-select:none}
+    .chip.on{background:var(--accent);color:white;border-color:var(--accent)}
+    .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+    .check{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--soft);font-size:14px;font-weight:800}
+    .check input{width:auto}
+    button.main{width:100%;background:var(--accent);color:white;border:0;border-radius:16px;padding:15px 14px;font-size:17px;font-weight:900;margin-top:14px;cursor:pointer}
+    button.subbtn{width:100%;background:#fff;color:var(--text);border:1px solid var(--line);border-radius:16px;padding:13px;font-weight:900;margin-top:10px;cursor:pointer}
+    button.danger{color:var(--danger)}
+    .hide{display:none}
+    .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .stat{background:var(--soft);border-radius:16px;padding:13px}
+    .stat b{font-size:20px}.stat span{display:block;color:var(--muted);font-size:12px}
+    .listitem{border-top:1px solid var(--line);padding:12px 0;font-size:14px}.listitem:first-child{border-top:0}
+    .pill{display:inline-block;padding:3px 8px;border-radius:999px;background:var(--soft);font-size:12px;margin-right:4px;color:#555}
+    .small{font-size:12px;color:var(--muted)}
+    .analysisBox,.weeklyBox{background:var(--soft);border-radius:16px;padding:14px;margin-top:10px;white-space:pre-wrap;font-size:14px}
+    .tag{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 9px;margin:3px;font-size:12px;font-weight:800}
+    .tag.bad{color:var(--danger)} .tag.good{color:var(--good)}
+    .summaryCard{background:var(--soft);border-radius:16px;padding:12px;margin-top:10px}
+    .summaryCard b{display:block;margin-bottom:4px}
+    .toast{position:fixed;left:18px;right:18px;bottom:20px;background:#222;color:white;padding:14px 16px;border-radius:16px;text-align:center;font-weight:900;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+    .toast.show{opacity:1;transform:translateY(0)}
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>今日ログ PWA</h1>
-    <div class="small">これはバックグラウンド通知対応に進めるためのPWA土台版です。</div>
+    <h1>今日ログ</h1>
+    <div class="sub">毎日の記録を、1週間ごとにChatGPTへ貼れる形でまとめます。</div>
 
-    <div class="notice">
-      iPhoneでバックグラウンド通知を使うには、HTTPSで公開し、ホーム画面に追加して、通知を許可する必要があります。
-      さらに毎日16:00/23:00に送るには、Push通知を送るサーバーが必要です。
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('today')">入力</button>
+      <button class="tab" onclick="showTab('weekly')">週まとめ</button>
+      <button class="tab" onclick="showTab('ai')">分析</button>
+      <button class="tab" onclick="showTab('summary')">数値</button>
+      <button class="tab" onclick="showTab('history')">履歴</button>
     </div>
 
-    <div class="card">
-      <h2>今日の記録</h2>
-      <label>日付</label>
-      <input id="date" type="date">
-      <label>支出合計</label>
-      <input id="money" type="number" placeholder="1200">
-      <label>気分 1〜5</label>
-      <input id="mood" type="number" min="1" max="5" placeholder="3">
-      <label>睡眠時間</label>
-      <input id="sleep" type="number" step="0.5" placeholder="6.5">
-      <label>メモ</label>
-      <textarea id="memo" placeholder="今日の状態、使ったもの、明日やる一個"></textarea>
-      <button onclick="saveLog()">保存</button>
-    </div>
+    <section id="today">
+      <div class="card">
+        <h2>今日の状態</h2>
+        <div class="row">
+          <div><label>日付</label><input id="date" type="date"></div>
+          <div><label>起きた時間</label><input id="wake" type="time"></div>
+        </div>
+        <div class="row">
+          <div><label>睡眠時間</label><input id="sleep" type="number" step="0.5" placeholder="6.5"></div>
+          <div><label>支出合計</label><input id="money" type="number" placeholder="1200"></div>
+        </div>
 
-    <div class="card">
-      <h2>通知</h2>
-      <button onclick="registerPWA()">Service Worker登録</button>
-      <button onclick="requestNotification()">通知を許可</button>
-      <button class="sub" onclick="testNotification()">テスト通知</button>
-      <div id="status" class="small"></div>
-    </div>
+        <label>気分</label><div class="chips" data-target="mood"></div><input id="mood" type="hidden">
+        <label>体力</label><div class="chips" data-target="energy"></div><input id="energy" type="hidden">
+        <label>不安・焦り</label><div class="chips" data-target="anxiety"></div><input id="anxiety" type="hidden">
 
-    <div class="card">
-      <h2>ChatGPT用まとめ</h2>
-      <button onclick="copySummary()">直近7日分をコピー</button>
-      <textarea id="summary" readonly></textarea>
-    </div>
+        <div class="checks">
+          <label class="check"><input id="gym" type="checkbox">運動した</label>
+          <label class="check"><input id="outside" type="checkbox">外出した</label>
+          <label class="check"><input id="delay" type="checkbox">先延ばしした</label>
+          <label class="check"><input id="overspend" type="checkbox">衝動支出あり</label>
+        </div>
+
+        <label>今日使ったもの・感想メモ</label>
+        <textarea id="memo" placeholder="例：コンビニ900円、外食1200円。やること終わったけど終わった感じしない。"></textarea>
+
+        <label>明日やる一個</label>
+        <input id="tomorrow" placeholder="例：午前中に課題を1つ終わらせる">
+
+        <button class="main" onclick="saveLog()">保存する</button>
+      </div>
+
+      <div class="card">
+        <h2>超ミニ記録</h2>
+        <div class="small">15〜17時にこれだけ入れる用。夜に上のフォームで上書きしてOK。</div>
+        <div class="row">
+          <div><label>今の気分</label><select id="quickMood"><option value="">選択</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+          <div><label>今の体力</label><select id="quickEnergy"><option value="">選択</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        </div>
+        <label>このあとやる一個</label>
+        <input id="quickTask" placeholder="例：帰ったらシャワー">
+        <button class="subbtn" onclick="saveQuick()">ミニ記録を保存</button>
+      </div>
+    </section>
+
+    <section id="weekly" class="hide">
+      <div class="card">
+        <h2>ChatGPTに貼る週まとめ</h2>
+        <div class="small">その週の記録をまとめて保存できます。保存した週まとめは下に残ります。</div>
+
+        <div class="row">
+          <div><label>開始日</label><input id="weekStart" type="date"></div>
+          <div><label>終了日</label><input id="weekEnd" type="date"></div>
+        </div>
+
+        <button class="main" onclick="generateWeekly()">週まとめを生成</button>
+        <div id="weeklyText" class="weeklyBox">まだ生成していません。</div>
+        <button class="subbtn" onclick="copyWeekly()">この週まとめをコピー</button>
+        <button class="subbtn" onclick="saveWeeklySummary()">週まとめを保存</button>
+      </div>
+
+      <div class="card">
+        <h2>保存した週まとめ</h2>
+        <div id="savedWeeklyList" class="small">まだ保存された週まとめはありません。</div>
+      </div>
+    </section>
+
+    <section id="ai" class="hide">
+      <div class="card">
+        <h2>メモ分析</h2>
+        <div class="small">直近7日分のメモ・数値から、疲労、先延ばし、支出、回復行動をざっくり判定します。</div>
+        <button class="main" onclick="runAnalysis()">分析する</button>
+        <div id="tags"></div>
+        <div id="analysisResult" class="analysisBox">まだ分析していません。</div>
+        <button class="subbtn" onclick="copyPrompt()">ChatGPTに貼る用プロンプトをコピー</button>
+      </div>
+    </section>
+
+    <section id="summary" class="hide">
+      <div class="card">
+        <h2>直近7日</h2>
+        <div class="statgrid">
+          <div class="stat"><b id="sumMoney">¥0</b><span>支出合計</span></div>
+          <div class="stat"><b id="avgMood">-</b><span>気分平均</span></div>
+          <div class="stat"><b id="avgSleep">-</b><span>睡眠平均</span></div>
+          <div class="stat"><b id="delayDays">0日</b><span>先延ばし日数</span></div>
+        </div>
+        <button class="subbtn" onclick="exportCSV()">CSVで書き出し</button>
+        <button class="subbtn danger" onclick="clearAll()">全データ削除</button>
+      </div>
+      <div class="card">
+        <h2>見え方メモ</h2>
+        <div id="insight" class="small">まだデータが少ないです。3日くらい入れると傾向が見えます。</div>
+      </div>
+    </section>
+
+    <section id="history" class="hide">
+      <div class="card">
+        <h2>履歴</h2>
+        <div id="historyList" class="small">まだ記録がありません。</div>
+      </div>
+    </section>
   </div>
 
+  <div id="toast" class="toast">保存しました</div>
+
 <script>
-const KEY = "today_log_pwa_v1";
-document.getElementById("date").value = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const LOG_KEY = "today_log_weekly_v3";
+  const WEEKLY_KEY = "today_log_weekly_summaries_v1";
+  let currentWeeklyText = "";
 
-function getLogs(){ try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return []} }
-function setLogs(logs){ localStorage.setItem(KEY, JSON.stringify(logs)) }
-
-function saveLog(){
-  const log = {
-    date: document.getElementById("date").value,
-    money: Number(document.getElementById("money").value||0),
-    mood: Number(document.getElementById("mood").value||0),
-    sleep: Number(document.getElementById("sleep").value||0),
-    memo: document.getElementById("memo").value.trim(),
-    updatedAt: new Date().toISOString()
-  };
-  let logs = getLogs();
-  const idx = logs.findIndex(x=>x.date===log.date);
-  if(idx>=0) logs[idx]=log; else logs.push(log);
-  logs.sort((a,b)=>b.date.localeCompare(a.date));
-  setLogs(logs);
-  alert("保存しました");
-}
-
-async function registerPWA(){
-  if(!("serviceWorker" in navigator)){
-    document.getElementById("status").textContent = "Service Worker非対応です。";
-    return;
+  function todayStr(){ const d=new Date(); const tz=d.getTimezoneOffset()*60000; return new Date(d-tz).toISOString().slice(0,10); }
+  function addDays(dateStr, days){
+    const d = new Date(dateStr); d.setDate(d.getDate()+days);
+    const tz=d.getTimezoneOffset()*60000; return new Date(d-tz).toISOString().slice(0,10);
   }
-  try{
-    const reg = await navigator.serviceWorker.register("./sw.js");
-    document.getElementById("status").textContent = "Service Worker登録OK: " + reg.scope;
-  }catch(e){
-    document.getElementById("status").textContent = "登録失敗: " + e.message;
+  function startOfWeek(dateStr){
+    const d = new Date(dateStr);
+    const day = d.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate()+diff);
+    const tz=d.getTimezoneOffset()*60000; return new Date(d-tz).toISOString().slice(0,10);
   }
-}
+  document.getElementById("date").value=todayStr();
+  document.getElementById("weekStart").value=startOfWeek(todayStr());
+  document.getElementById("weekEnd").value=addDays(startOfWeek(todayStr()),6);
 
-async function requestNotification(){
-  if(!("Notification" in window)){
-    alert("通知API非対応です");
-    return;
+  function getLogs(){ try{return JSON.parse(localStorage.getItem(LOG_KEY)||"[]")}catch(e){return []} }
+  function setLogs(logs){ localStorage.setItem(LOG_KEY, JSON.stringify(logs)) }
+  function getWeeklySummaries(){ try{return JSON.parse(localStorage.getItem(WEEKLY_KEY)||"[]")}catch(e){return []} }
+  function setWeeklySummaries(items){ localStorage.setItem(WEEKLY_KEY, JSON.stringify(items)) }
+  function yen(n){ return "¥"+Number(n||0).toLocaleString("ja-JP") }
+
+  function buildChips(){
+    document.querySelectorAll(".chips").forEach(box=>{
+      const target=box.dataset.target;
+      for(let i=1;i<=5;i++){
+        const el=document.createElement("div"); el.className="chip"; el.textContent=i;
+        el.onclick=()=>{ document.getElementById(target).value=i; box.querySelectorAll(".chip").forEach(c=>c.classList.remove("on")); el.classList.add("on"); };
+        box.appendChild(el);
+      }
+    });
   }
-  const p = await Notification.requestPermission();
-  document.getElementById("status").textContent = "通知権限: " + p;
-}
+  buildChips();
 
-async function testNotification(){
-  if(Notification.permission !== "granted"){
-    alert("先に通知を許可してください");
-    return;
+  function upsert(log){
+    let logs=getLogs(); const idx=logs.findIndex(x=>x.date===log.date);
+    if(idx>=0) logs[idx]={...logs[idx],...log,updatedAt:new Date().toISOString()};
+    else logs.push({...log,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+    logs.sort((a,b)=>b.date.localeCompare(a.date)); setLogs(logs); refresh();
   }
-  const reg = await navigator.serviceWorker.ready;
-  reg.showNotification("今日ログ", {
-    body: "テスト通知です。バックグラウンド通知にはサーバーからPush送信が必要です。",
-    icon: "./icon-192.png",
-    badge: "./icon-192.png"
-  });
-}
 
-function buildSummary(){
-  const logs = getLogs().slice(0,7).sort((a,b)=>a.date.localeCompare(b.date));
-  const sum = logs.reduce((a,b)=>a+(b.money||0),0);
-  const avg = (arr, key) => {
-    const vals = arr.map(x=>x[key]).filter(Boolean);
-    return vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1) : "-";
-  };
-  return `【直近7日ログ】
+  function saveLog(){
+    const log={date:document.getElementById("date").value||todayStr(), wake:document.getElementById("wake").value,
+      sleep:Number(document.getElementById("sleep").value||0), money:Number(document.getElementById("money").value||0),
+      mood:Number(document.getElementById("mood").value||0), energy:Number(document.getElementById("energy").value||0),
+      anxiety:Number(document.getElementById("anxiety").value||0), gym:document.getElementById("gym").checked,
+      outside:document.getElementById("outside").checked, delay:document.getElementById("delay").checked,
+      overspend:document.getElementById("overspend").checked, memo:document.getElementById("memo").value.trim(),
+      tomorrow:document.getElementById("tomorrow").value.trim()};
+    upsert(log); toast("保存しました");
+  }
+
+  function saveQuick(){
+    const log={date:document.getElementById("date").value||todayStr(),
+      quickMood:Number(document.getElementById("quickMood").value||0),
+      quickEnergy:Number(document.getElementById("quickEnergy").value||0),
+      quickTask:document.getElementById("quickTask").value.trim()};
+    upsert(log); toast("ミニ記録を保存しました");
+  }
+
+  function showTab(id){
+    ["today","weekly","ai","summary","history"].forEach(x=>document.getElementById(x).classList.toggle("hide",x!==id));
+    document.querySelectorAll(".tab").forEach((t,i)=>t.classList.toggle("active",["today","weekly","ai","summary","history"][i]===id));
+    refresh();
+  }
+
+  function logsBetween(start,end){
+    return getLogs().filter(l=>l.date>=start && l.date<=end).sort((a,b)=>a.date.localeCompare(b.date));
+  }
+
+  function recent7(logs){
+    const now=new Date(todayStr());
+    return logs.filter(l=>{ const d=new Date(l.date); return (now-d)/(1000*60*60*24)<=6 && (now-d)>=0; });
+  }
+  function avg(arr,field){
+    const vals=arr.map(x=>Number(x[field]||0)).filter(Boolean);
+    if(!vals.length)return "-";
+    return (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1);
+  }
+
+  function keywordCount(text, words){
+    const lower = text.toLowerCase();
+    return words.reduce((n,w)=>n+(lower.includes(w.toLowerCase())?1:0),0);
+  }
+
+  function buildWeeklyText(start,end){
+    const logs = logsBetween(start,end);
+    const sumMoney = logs.reduce((a,b)=>a+Number(b.money||0),0);
+    const avgMoodVal = avg(logs,"mood");
+    const avgEnergyVal = avg(logs,"energy");
+    const avgAnxietyVal = avg(logs,"anxiety");
+    const avgSleepVal = avg(logs,"sleep");
+    const gymDays = logs.filter(x=>x.gym).length;
+    const outsideDays = logs.filter(x=>x.outside).length;
+    const delayDays = logs.filter(x=>x.delay).length;
+    const overspendDays = logs.filter(x=>x.overspend).length;
+    const allText = logs.map(l=>`${l.memo||""} ${l.quickTask||""} ${l.tomorrow||""}`).join(" ");
+
+    const stress = keywordCount(allText, ["しんど","疲れ","だる","焦","不安","終わった感じしない","引きず","イライラ","つら","重い"]);
+    const spend = keywordCount(allText, ["コンビニ","外食","買","衝動","使いすぎ","酒","タバコ","ubereats","ウーバー"]);
+    const recovery = keywordCount(allText, ["ジム","散歩","風呂","シャワー","寝","読書","片付","終わらせ","できた","よかった"]);
+    const avoidance = keywordCount(allText, ["先延ばし","スマホ","ショート動画","だらだら","後回し","やる気ない"]);
+
+    let patternLines = [];
+    if(stress>=2) patternLines.push("疲れ・焦り・終わった感じのなさがメモに出ている。");
+    if(spend>=2 || overspendDays>=2) patternLines.push("支出が疲労や気分転換とつながっている可能性。");
+    if(avoidance>=1 || delayDays>=2) patternLines.push("先延ばし・スマホ逃避のサインあり。");
+    if(recovery>=2 || gymDays>=1) patternLines.push("ジム・散歩・風呂・睡眠など、回復行動も入っている。");
+    if(patternLines.length===0) patternLines.push("まだはっきりした傾向は少ない。記録日数を増やすと見えそう。");
+
+    const dailyLines = logs.length ? logs.map(l=>{
+      const flags = [
+        l.gym ? "運動" : "",
+        l.outside ? "外出" : "",
+        l.delay ? "先延ばし" : "",
+        l.overspend ? "衝動支出" : ""
+      ].filter(Boolean).join("・") || "特になし";
+      return `- ${l.date}
+  睡眠:${l.sleep||"-"}h / 起床:${l.wake||"-"} / 支出:${l.money||0}円
+  気分:${l.mood||"-"} 体力:${l.energy||"-"} 不安:${l.anxiety||"-"} / ${flags}
+  メモ:${l.memo||l.quickTask||"なし"}
+  明日やる一個:${l.tomorrow||"なし"}`;
+    }).join("\n") : "記録なし";
+
+    return `【週間ログまとめ】
+期間：${start}〜${end}
 記録日数：${logs.length}日
-支出合計：${sum}円
-気分平均：${avg(logs,"mood")}
-睡眠平均：${avg(logs,"sleep")}時間
 
-【日別】
-${logs.map(l=>`- ${l.date} 支出:${l.money}円 気分:${l.mood||"-"} 睡眠:${l.sleep||"-"}h メモ:${l.memo||"なし"}`).join("\n")}
+【数値】
+- 支出合計：${sumMoney}円
+- 気分平均：${avgMoodVal}
+- 体力平均：${avgEnergyVal}
+- 不安平均：${avgAnxietyVal}
+- 睡眠平均：${avgSleepVal}時間
+- 運動した日：${gymDays}日
+- 外出した日：${outsideDays}日
+- 先延ばしした日：${delayDays}日
+- 衝動支出あり：${overspendDays}日
 
-このログを見て、支出・睡眠・気分・先延ばし・回復行動の関係をやさしく分析して。`;
-}
+【今週のざっくり傾向】
+${patternLines.map(x=>"- "+x).join("\n")}
 
-async function copySummary(){
-  const text = buildSummary();
-  document.getElementById("summary").value = text;
-  try{ await navigator.clipboard.writeText(text); alert("コピーしました"); }catch(e){}
-}
+【日別ログ】
+${dailyLines}
 
-registerPWA();
+【ChatGPTにお願いしたい分析】
+この1週間のログを見て、診断ではなく生活改善の視点で分析してほしい。
+特に、
+1. 支出が増えやすい日のパターン
+2. 睡眠・気分・先延ばしの関係
+3. メモに出ているストレス要因
+4. 回復に効いていそうな行動
+5. 来週やるなら一番小さい改善案
+を、やさしく具体的に教えて。`;
+  }
+
+  function generateWeekly(){
+    const start = document.getElementById("weekStart").value;
+    const end = document.getElementById("weekEnd").value;
+    if(!start || !end){ toast("開始日と終了日を入れてください"); return; }
+    currentWeeklyText = buildWeeklyText(start,end);
+    document.getElementById("weeklyText").textContent = currentWeeklyText;
+    toast("週まとめを生成しました");
+  }
+
+  async function copyText(text){
+    if(!text || !text.trim()){ toast("コピーする内容がありません"); return; }
+    try{ await navigator.clipboard.writeText(text); toast("コピーしました"); }
+    catch(e){ toast("コピーできないので表示内容を長押ししてください"); }
+  }
+
+  function copyWeekly(){
+    if(!currentWeeklyText) generateWeekly();
+    copyText(currentWeeklyText);
+  }
+
+  function saveWeeklySummary(){
+    if(!currentWeeklyText) generateWeekly();
+    const start = document.getElementById("weekStart").value;
+    const end = document.getElementById("weekEnd").value;
+    let items = getWeeklySummaries();
+    const id = `${start}_${end}`;
+    const idx = items.findIndex(x=>x.id===id);
+    const item = {id,start,end,text:currentWeeklyText,createdAt:new Date().toISOString()};
+    if(idx>=0) items[idx]=item; else items.unshift(item);
+    setWeeklySummaries(items);
+    refresh();
+    toast("週まとめを保存しました");
+  }
+
+  function copySavedWeekly(id){
+    const item = getWeeklySummaries().find(x=>x.id===id);
+    if(item) copyText(item.text);
+  }
+
+  function deleteSavedWeekly(id){
+    if(!confirm("この週まとめを削除しますか？")) return;
+    setWeeklySummaries(getWeeklySummaries().filter(x=>x.id!==id));
+    refresh();
+    toast("削除しました");
+  }
+
+  function analyzeLogs(logs){
+    const r=recent7(logs);
+    const text=r.map(l=>`${l.date} ${l.memo||""} ${l.quickTask||""} ${l.tomorrow||""}`).join(" ");
+    const stress=keywordCount(text,["しんど","疲れ","だる","焦","不安","終わった感じしない","引きず","イライラ","つら"]);
+    const spend=keywordCount(text,["コンビニ","外食","買","衝動","使いすぎ","酒","タバコ","ubereats","ウーバー"]);
+    const recovery=keywordCount(text,["ジム","散歩","風呂","シャワー","寝","読書","片付","終わらせ","できた","よかった"]);
+    const avoidance=keywordCount(text,["先延ばし","スマホ","ショート動画","だらだら","後回し","やる気ない"]);
+    const lowSleep=r.filter(x=>x.sleep&&x.sleep<6).length;
+    const highAnxiety=r.filter(x=>x.anxiety>=4).length;
+    const delayDays=r.filter(x=>x.delay).length;
+    const overspendDays=r.filter(x=>x.overspend).length;
+    const avgMoodVal=avg(r,"mood");
+    const avgSleepVal=avg(r,"sleep");
+    const sumMoney=r.reduce((a,b)=>a+Number(b.money||0),0);
+
+    let tags=[];
+    if(stress>=2||highAnxiety>=2) tags.push(["疲労・焦り強め","bad"]);
+    if(lowSleep>=2) tags.push(["睡眠不足ぎみ","bad"]);
+    if(spend>=2||overspendDays>=2) tags.push(["支出が感情と連動","bad"]);
+    if(avoidance>=1||delayDays>=2) tags.push(["先延ばし注意","bad"]);
+    if(recovery>=2) tags.push(["回復行動あり","good"]);
+    if(r.length>=3&&Number(avgMoodVal)>=3.5) tags.push(["気分は悪くない","good"]);
+    if(!tags.length) tags.push(["データ少なめ",""]);
+
+    let lines=[];
+    lines.push(`直近7日で${r.length}日分の記録があります。支出合計は${yen(sumMoney)}、気分平均は${avgMoodVal}、睡眠平均は${avgSleepVal}時間です。`);
+    if(r.length<3){ lines.push("まだ傾向を見るには少なめです。まず3日だけ続けると、かなり見え方が変わります。"); }
+    else{
+      if(stress>=2||highAnxiety>=2) lines.push("メモ上は、疲れ・焦り・終わった感じのなさが出やすい週です。やること自体よりも、頭の中で引きずるコストが重くなっている可能性があります。");
+      if(lowSleep>=2) lines.push(`睡眠6時間未満が${lowSleep}日あります。支出や先延ばしを見る前に、まず睡眠不足の日をマークしておくと原因が分かりやすいです。`);
+      if(spend>=2||overspendDays>=2) lines.push("支出は、必要な買い物というより「疲れた後の回復手段」として出ている可能性があります。コンビニ・外食・酒・タバコは気分とセットで見るとよさそうです。");
+      if(avoidance>=1||delayDays>=2) lines.push("先延ばしのサインがあります。対策は大きい目標ではなく、明日の一個を小さくする方が合いそうです。例：課題を終わらせる→資料を開くだけ。");
+      if(recovery>=2) lines.push("一方で、ジム・散歩・風呂・睡眠・片付けなどの回復行動も入っています。ここはかなり大事で、調子を戻す再現パターンになりそうです。");
+      lines.push("明日の提案：朝か昼に一つだけ終わらせるタスクを決めて、夜は支出と気分だけ記録。完璧に書くより、記録を切らさない方が価値があります。");
+    }
+    return {tags,result:lines.join("\n\n")};
+  }
+
+  function runAnalysis(){
+    const a=analyzeLogs(getLogs());
+    document.getElementById("tags").innerHTML=a.tags.map(t=>`<span class="tag ${t[1]||""}">${t[0]}</span>`).join("");
+    document.getElementById("analysisResult").textContent=a.result;
+  }
+
+  function buildPrompt(){
+    const start = startOfWeek(todayStr());
+    const end = addDays(start,6);
+    return buildWeeklyText(start,end);
+  }
+
+  function copyPrompt(){ copyText(buildPrompt()); }
+
+  function refresh(){
+    const logs=getLogs(); const r=recent7(logs);
+    const sum=r.reduce((a,b)=>a+Number(b.money||0),0);
+    document.getElementById("sumMoney").textContent=yen(sum);
+    document.getElementById("avgMood").textContent=avg(r,"mood");
+    document.getElementById("avgSleep").textContent=avg(r,"sleep");
+    document.getElementById("delayDays").textContent=r.filter(x=>x.delay).length+"日";
+
+    let insight="まだデータが少ないです。3日くらい入れると傾向が見えます。";
+    if(r.length>=3){
+      const lowSleep=r.filter(x=>x.sleep&&x.sleep<6).length;
+      const overs=r.filter(x=>x.overspend).length;
+      insight=`直近7日で${r.length}日記録。睡眠6時間未満が${lowSleep}日、衝動支出ありが${overs}日。まずは「睡眠少ない日」と「コンビニ・外食」を見るとよさそう。`;
+    }
+    document.getElementById("insight").textContent=insight;
+
+    const list=document.getElementById("historyList");
+    if(!logs.length){list.textContent="まだ記録がありません。";}
+    else{
+      list.innerHTML=logs.slice(0,30).map(l=>`
+        <div class="listitem">
+          <b>${l.date}</b> ${l.money?`<span class="pill">${yen(l.money)}</span>`:""} ${l.mood?`<span class="pill">気分${l.mood}</span>`:""} ${l.sleep?`<span class="pill">睡眠${l.sleep}h</span>`:""}
+          <div>${escapeHtml(l.memo||l.quickTask||"")}</div>
+          ${l.tomorrow?`<div class="small">明日：${escapeHtml(l.tomorrow)}</div>`:""}
+        </div>`).join("");
+    }
+
+    const weeklyList = document.getElementById("savedWeeklyList");
+    const items = getWeeklySummaries();
+    if(!items.length){weeklyList.textContent="まだ保存された週まとめはありません。";}
+    else{
+      weeklyList.innerHTML = items.map(item=>`
+        <div class="summaryCard">
+          <b>${item.start}〜${item.end}</b>
+          <div class="small">${item.text.slice(0,120).replace(/\n/g," ")}...</div>
+          <button class="subbtn" onclick="copySavedWeekly('${item.id}')">コピー</button>
+          <button class="subbtn danger" onclick="deleteSavedWeekly('${item.id}')">削除</button>
+        </div>
+      `).join("");
+    }
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m])); }
+
+  function exportCSV(){
+    const logs=getLogs(); if(!logs.length){toast("データがありません");return;}
+    const headers=["date","wake","sleep","money","mood","energy","anxiety","gym","outside","delay","overspend","memo","tomorrow","quickMood","quickEnergy","quickTask"];
+    const rows=[headers.join(",")].concat(logs.map(l=>headers.map(h=>`"${String(l[h]??"").replace(/"/g,'""')}"`).join(",")));
+    const blob=new Blob(["\ufeff"+rows.join("\n")],{type:"text/csv;charset=utf-8"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="today_log.csv"; a.click();
+  }
+
+  function clearAll(){
+    if(confirm("全ての毎日ログと週まとめを削除しますか？")){
+      localStorage.removeItem(LOG_KEY);
+      localStorage.removeItem(WEEKLY_KEY);
+      refresh();
+      toast("削除しました");
+    }
+  }
+  function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1600); }
+
+  // PWA用：Service Worker登録
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  refresh();
 </script>
 </body>
 </html>
